@@ -104,6 +104,15 @@
     return pos;
   }
 
+  // ¿Hay al menos una clave almacenada en cualquiera de las representaciones
+  // de la tabla hash? (direccionamiento abierto, arreglos anidados o listas).
+  function hashHasData() {
+    if (HASH.table.size) return true;
+    if (HASH.lists.size) return true;
+    for (const mp of HASH.matrix.values()) if (mp.size) return true;
+    return false;
+  }
+
   // =========================================================================
   // 3. RESIDUOS (Digital, Tries, Múltiple, Huffman)
   // =========================================================================
@@ -510,8 +519,22 @@
       this.hashMsg(m, 'success'); E.addLog(CC2.App.getModuleKey(), 'Crear Hash', m, 'success');
       CC2.App.refreshWorkspace();
     },
-    hashSetMethod(v) { HASH.method = v; CC2.App.refreshWorkspace(); },
-    hashSetCol(v) { HASH.collision = v; HASH.hl = {}; CC2.App.refreshWorkspace(); },
+    hashSetMethod(v) {
+      if (hashHasData()) {
+        this.hashMsg('No se puede cambiar la función hash con datos ingresados. Limpie la tabla para cambiarla.', 'warning');
+        CC2.App.refreshWorkspace();
+        return;
+      }
+      HASH.method = v; CC2.App.refreshWorkspace();
+    },
+    hashSetCol(v) {
+      if (hashHasData()) {
+        this.hashMsg('No se puede cambiar la solución de colisiones con datos ingresados. Limpie la tabla para cambiarla.', 'warning');
+        CC2.App.refreshWorkspace();
+        return;
+      }
+      HASH.collision = v; HASH.hl = {}; CC2.App.refreshWorkspace();
+    },
     hashInsert() {
       E.cancelAll();
       if (!HASH.initialized) return this.hashMsg('Primero debe crear la estructura.', 'warning');
@@ -1109,6 +1132,7 @@
           </aside>`;
       } else if (sid === 'hash') {
         msg = HASH.msg; viz = renderHashViz();
+        const hashLocked = hashHasData();
         controls = `
           <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-soft p-5 flex flex-col gap-4">
             <div class="pb-3 border-b border-slate-100"><h3 class="font-display text-sm font-bold text-navy-900">Búsquedas Hash</h3><p class="text-[11px] text-slate-400">4 funciones hash · 5 soluciones de colisiones (base 1)</p></div>
@@ -1121,15 +1145,16 @@
             </div>
             <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Función Hash</label>
-                <select onchange="CC2.ModInternas.hashSetMethod(this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <select onchange="CC2.ModInternas.hashSetMethod(this.value)" ${hashLocked ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold ${hashLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                   ${[['modulo','Módulo'],['cuadrado','Cuadrado'],['truncamiento','Truncamiento'],['plegamiento','Plegamiento']].map(([k,t]) => `<option value="${k}" ${HASH.method===k?'selected':''}>${t}</option>`).join('')}
                 </select>
               </div>
               <div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Solución de Colisiones</label>
-                <select onchange="CC2.ModInternas.hashSetCol(this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <select onchange="CC2.ModInternas.hashSetCol(this.value)" ${hashLocked ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold ${hashLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                   ${[['lineal','Prueba Lineal'],['cuadratica','Prueba Cuadrática'],['dobleHash','Función Hash Doble'],['anidados','Arreglos Anidados'],['enlazada','Lista Enlazada']].map(([k,t]) => `<option value="${k}" ${HASH.collision===k?'selected':''}>${t}</option>`).join('')}
                 </select>
               </div>
+              ${hashLocked ? '<div class="text-[11px] text-amber-600 font-semibold leading-relaxed">🔒 Hay datos ingresados. Limpie la tabla para cambiar la función hash o la solución de colisiones.</div>' : ''}
               <div class="text-[11px] text-slate-500 leading-relaxed pt-1">${HASH_DESC[HASH.method]}<br>${COL_DESC[HASH.collision]}</div>
             </div>
             <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
