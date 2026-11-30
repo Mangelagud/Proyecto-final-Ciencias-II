@@ -38,6 +38,29 @@ window.CC2 = window.CC2 || {};
       this.animating = false;
     },
 
+    // Actualización parcial del resaltado de celdas durante una animación, sin
+    // reconstruir todo el workspace (evita el parpadeo del re-render total).
+    // Cada celda animable se marca en el HTML con data-sim-cell="<clave>".
+    // `hlMap` es un objeto { clave: tipo } (p.ej. { "3": "eval" }); se quitan
+    // todas las clases sim-* previas y se aplican las nuevas según el mapa.
+    // Devuelve false si no encuentra celdas (el llamador debe hacer un render
+    // completo en ese caso, p.ej. si la estructura aún no está en el DOM).
+    patchHighlights(hlMap, focusKeys) {
+      const cells = document.querySelectorAll('[data-sim-cell]');
+      if (!cells.length) return false;
+      const SIM = ['sim-eval', 'sim-insert', 'sim-found', 'sim-delete', 'sim-discarded', 'sim-pivot', 'sim-collision'];
+      const map = hlMap || {};
+      const focus = new Set((focusKeys || []).map(String));
+      cells.forEach(el => {
+        const key = el.getAttribute('data-sim-cell');
+        el.classList.remove(...SIM, 'cc2-sim-focus');
+        const type = map[key];
+        if (type) el.classList.add(`sim-${type}`);
+        if (focus.has(key)) el.classList.add('cc2-sim-focus');
+      });
+      return true;
+    },
+
     setSpeed(mult) {
       this.speed = Number(mult) || 1;
       document.querySelectorAll('[data-cc2-speed]').forEach(btn => {

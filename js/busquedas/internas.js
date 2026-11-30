@@ -416,14 +416,18 @@
       if (inp) inp.value = '';
       const modKey = CC2.App.getModuleKey();
       E.animating = true;
+      // Render inicial (una sola vez) para que la nueva celda aparezca en el DOM.
+      SB.focus = []; SB.hl = {}; CC2.App.refreshWorkspace();
       // Animación: recorrido secuencial comparando posición por posición hasta
       // localizar el lugar ordenado donde se ubica la nueva clave (pos0).
-      let t = 0;
+      // Se usa patchHighlights para actualizar solo el resaltado, sin re-render
+      // total, evitando el parpadeo entre pasos.
+      let t = E.delay(120);
       for (let i = 0; i < pos0; i++) {
         E.schedule(() => {
           SB.focus = [i]; SB.hl = { [i]: 'eval' };
           E.addLog(modKey, `Paso ${i + 1}`, `Comparando posición <strong>${i + 1}</strong> (<code>${SB.data[i]}</code>) con <code>${v.key}</code> → continúa.`, 'step');
-          CC2.App.refreshWorkspace();
+          E.patchHighlights(SB.hl, SB.focus);
         }, t);
         t += E.delay(300);
       }
@@ -431,8 +435,8 @@
         SB.focus = [pos0]; SB.hl = { [pos0]: 'insert' };
         const m = `Clave <strong>"${v.key}"</strong> insertada en posición <strong>${pos0 + 1}</strong> (${SB.data.length}/${SB.size.toLocaleString()}).`;
         this.sbMsg(m, 'success'); E.addLog(modKey, 'Insertar', m, 'success');
-        CC2.App.refreshWorkspace();
-        E.schedule(() => { SB.hl = {}; E.animating = false; CC2.App.refreshWorkspace(); }, E.delay(700));
+        E.patchHighlights(SB.hl, SB.focus);
+        E.schedule(() => { SB.hl = {}; SB.focus = []; E.animating = false; E.patchHighlights(SB.hl, SB.focus); }, E.delay(700));
       }, t);
     },
     sbRun(mode, isDelete) {
@@ -468,7 +472,10 @@
         const modKey = CC2.App.getModuleKey();
         E.animating = true;
         E.addLog(modKey, isDelete ? 'Eliminar' : 'Buscar', `${mode} para <code>${key}</code> (${steps.length} paso(s)).`, 'info');
-        let t = 0;
+        // Render inicial una sola vez; los pasos usan patchHighlights para
+        // actualizar solo el resaltado sin re-render total (evita el parpadeo).
+        SB.focus = []; SB.hl = {}; CC2.App.refreshWorkspace();
+        let t = E.delay(120);
         steps.forEach((st, idx) => {
           E.schedule(() => {
             SB.focus = [st.idx];
@@ -479,7 +486,7 @@
             hl[st.idx] = 'eval';
             SB.hl = hl;
             E.addLog(modKey, `Paso ${idx + 1}`, `Posición <strong>${st.idx + 1}</strong> (<code>${st.val}</code>) vs <code>${key}</code>.`, 'step');
-            CC2.App.refreshWorkspace();
+            E.patchHighlights(SB.hl, SB.focus);
           }, t);
           t += E.delay(mode === 'binaria' ? 500 : 320);
         });
@@ -487,9 +494,10 @@
           if (foundIdx >= 0) {
             SB.focus = [foundIdx];
             if (isDelete) {
-              SB.hl = { [foundIdx]: 'delete' }; CC2.App.refreshWorkspace();
+              SB.hl = { [foundIdx]: 'delete' }; E.patchHighlights(SB.hl, SB.focus);
               E.schedule(() => {
-                SB.data.splice(foundIdx, 1); SB.hl = {}; if (inp) inp.value = '';
+                // La eliminación cambia la cantidad de celdas: re-render total.
+                SB.data.splice(foundIdx, 1); SB.hl = {}; SB.focus = []; if (inp) inp.value = '';
                 const m = `Clave <strong>"${key}"</strong> eliminada de posición <strong>${foundIdx + 1}</strong> (${steps.length} pasos).`;
                 this.sbMsg(m, 'success'); E.addLog(modKey, 'Eliminada', m, 'success');
                 E.animating = false; CC2.App.refreshWorkspace();
@@ -498,13 +506,13 @@
               SB.hl = { [foundIdx]: 'found' };
               const m = `Clave <strong>"${key}"</strong> encontrada en posición <strong>${foundIdx + 1}</strong> (${steps.length} pasos).`;
               this.sbMsg(m, 'success'); E.addLog(modKey, 'Encontrada', m, 'success');
-              E.animating = false; CC2.App.refreshWorkspace();
+              E.animating = false; E.patchHighlights(SB.hl, SB.focus);
             }
           } else {
-            SB.hl = {};
+            SB.hl = {}; SB.focus = [];
             const m = `Clave <strong>"${key}"</strong> no encontrada (${steps.length} pasos).`;
             this.sbMsg(m, 'danger'); E.addLog(modKey, 'No encontrada', m, 'danger');
-            E.animating = false; CC2.App.refreshWorkspace();
+            E.animating = false; E.patchHighlights(SB.hl, SB.focus);
           }
         }, t);
       };
@@ -1061,7 +1069,7 @@
     const body = `<div class="flex flex-wrap gap-2 justify-center">
           ${idxs.map(i => i === -1
             ? '<div class="w-14 h-16 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center font-mono text-slate-400">•••</div>'
-            : `<div class="min-w-[64px] px-2.5 py-2 rounded-xl border text-center transition-all ${cls(i)}">
+            : `<div data-sim-cell="${i}" class="min-w-[64px] px-2.5 py-2 rounded-xl border text-center transition-all ${cls(i)}">
                  <div class="text-[10px] font-mono font-bold text-slate-400 mb-1">${i + 1}</div>
                  <div class="font-mono text-sm font-bold">${sorted[i] !== undefined ? E.esc(sorted[i]) : '—'}</div>
                </div>`).join('')}
