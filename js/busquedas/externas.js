@@ -10,6 +10,17 @@
   const L = CC2.Library;
 
   const cmpAlpha = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+  // Clave numérica aleatoria de exactamente `digits` dígitos.
+  function randKey(digits) {
+    const d = Math.max(1, digits);
+    let s = d > 1 ? String(1 + Math.floor(Math.random() * 9)) : String(Math.floor(Math.random() * 10));
+    for (let i = 1; i < d; i++) s += String(Math.floor(Math.random() * 10));
+    return s;
+  }
+  // Cantidad objetivo de relleno: ~60% de la capacidad, acotada a 50.
+  function randFillCount(capacidad) {
+    return Math.max(1, Math.min(Math.ceil(capacidad * 0.6), 50));
+  }
   function validateNumKey(val, exactDigits) {
     const s = String(val || '').trim();
     if (!s || !/^[0-9]+$/.test(s)) return { ok: false, msg: 'Ingrese una clave numérica válida.' };
@@ -55,6 +66,28 @@
       b0 = acc % size;
     }
     return b0 + 1; // Base 1
+  }
+
+  // Coloca una clave en la Hash Externa según el método de colisión actual,
+  // sin animación. Devuelve true si se insertó, false si ya existía o no cupo.
+  // Reproduce las reglas de colocación de hxeInsert.
+  function hxePlace(key) {
+    const h1 = calcHashExt(key, HXE.method, HXE.size, HXE.baseConv), row0 = h1 - 1;
+    if (HXE.collision === 'enlazada') {
+      for (const arr of HXE.lists.values()) if (arr.includes(key)) return false;
+      const list = HXE.lists.get(row0) || [];
+      list.push(key); HXE.lists.set(row0, list); return true;
+    }
+    for (const x of HXE.table.values()) if (x === key) return false;
+    if (HXE.overflow.includes(key)) return false;
+    if (!HXE.table.has(row0)) { HXE.table.set(row0, key); return true; }
+    const oPos = HXE.overflow.indexOf(null);
+    if (oPos === -1) return false;
+    HXE.overflow[oPos] = key; HXE.overflowOrigins[oPos] = row0; return true;
+  }
+  // Capacidad total aproximada de la Hash Externa según el método.
+  function hxeCapacity() {
+    return HXE.collision === 'enlazada' ? HXE.size * 5 : HXE.size + HXE.overflowSize;
   }
 
   // ¿Hay al menos una clave almacenada en la Hash Externa (tabla principal,
@@ -271,6 +304,25 @@
       if (isDelete) L.confirm('Eliminar clave', `¿Desea eliminar la clave "${v.key}"?`, 'Eliminar', true, execute);
       else execute();
     },
+    sbxFill() {
+      E.cancelAll();
+      if (!SBX.initialized) return this.sbxMsg('Primero debe crear la estructura.', 'warning');
+      const libres = SBX.maxCount - SBX.data.length;
+      if (libres <= 0) return this.sbxMsg('La estructura ya está llena.', 'warning');
+      const cuantos = Math.min(libres, randFillCount(SBX.maxCount));
+      const existentes = new Set(SBX.data);
+      let añadidas = 0, intentos = 0, tope = cuantos * 40;
+      while (añadidas < cuantos && intentos < tope) {
+        intentos++;
+        const k = randKey(SBX.digits);
+        if (existentes.has(k)) continue;
+        existentes.add(k); SBX.data.push(k); añadidas++;
+      }
+      SBX.data.sort(cmpAlpha); SBX.hl = {}; SBX.focusBlocks = [];
+      const m = `Relleno automático: <strong>${añadidas}</strong> clave(s) aleatoria(s) insertada(s) (${SBX.data.length}/${SBX.maxCount.toLocaleString()}).`;
+      this.sbxMsg(m, 'success'); E.addLog(CC2.App.getModuleKey(), 'Llenar', m, 'success');
+      CC2.App.refreshWorkspace();
+    },
     sbxClear() {
       L.confirm('Limpiar bloques', '¿Desea vaciar todos los bloques?', 'Limpiar', true, () => {
         E.cancelAll(); SBX.data = []; SBX.hl = {}; SBX.focusBlocks = [];
@@ -468,6 +520,23 @@
       if (isDelete) L.confirm('Eliminar clave', `¿Desea eliminar "${key}"?`, 'Eliminar', true, execute);
       else execute();
     },
+    hxeFill() {
+      E.cancelAll();
+      if (!HXE.initialized) return this.hxeMsg('Primero debe crear la estructura.', 'warning');
+      const ocupados = HXE.table.size + Array.from(HXE.lists.values()).reduce((s, a) => s + a.length, 0) + HXE.overflow.filter(x => x !== null).length;
+      const libres = hxeCapacity() - ocupados;
+      if (libres <= 0) return this.hxeMsg('La estructura ya está llena.', 'warning');
+      const cuantos = Math.min(libres, randFillCount(HXE.size));
+      let añadidas = 0, intentos = 0, tope = cuantos * 60;
+      while (añadidas < cuantos && intentos < tope) {
+        intentos++;
+        if (hxePlace(randKey(HXE.digits))) añadidas++;
+      }
+      HXE.hl = {}; HXE.focusBlocks = [];
+      const m = `Relleno automático: <strong>${añadidas}</strong> clave(s) aleatoria(s) insertada(s) con <em>${HXE.method} / ${HXE.collision}</em>.`;
+      this.hxeMsg(m, 'success'); E.addLog(CC2.App.getModuleKey(), 'Llenar Hash Ext', m, 'success');
+      CC2.App.refreshWorkspace();
+    },
     hxeClear() {
       L.confirm('Limpiar Hash Externa', '¿Desea vaciar bloques y desbordamiento?', 'Limpiar', true, () => {
         E.cancelAll(); HXE.table.clear(); HXE.lists.clear();
@@ -651,6 +720,37 @@
 
       if (isDelete) L.confirm('Eliminar clave', `¿Desea eliminar "${key}" de la estructura dinámica?`, 'Eliminar', true, execute);
       else execute();
+    },
+    dinFill() {
+      E.cancelAll();
+      if (!DIN.initialized) return this.dinMsg('Primero debe crear la estructura.', 'warning');
+      // Inserta un lote de claves aleatorias únicas, aplicando expansión
+      // automática cuando la D.O. alcanza el umbral (igual que la inserción
+      // manual), pero sin animación.
+      const cuantos = Math.max(1, Math.min(DIN.cubetas * DIN.registros, 40));
+      const existentes = new Set(DIN.ordenInsert);
+      let añadidas = 0, intentos = 0, tope = cuantos * 60;
+      while (añadidas < cuantos && intentos < tope) {
+        intentos++;
+        const k = randKey(DIN.digits);
+        if (existentes.has(k)) continue;
+        existentes.add(k);
+        DIN.ordenInsert.push(k);
+        dinInsertOne(k);
+        añadidas++;
+        if (dinDO().porcExp * 100 >= DIN.umbralExp) {
+          DIN.parcialRed = { fase: 0, base: 0 };
+          const nextN = dinNextExp();
+          const keys = [...DIN.ordenInsert];
+          dinBuild(nextN, DIN.registros, true);
+          keys.forEach(x => dinInsertOne(x));
+        }
+      }
+      DIN.hlCol = -1; DIN.hlCell = {}; DIN.focusCols = [];
+      const d = dinDO();
+      const m = `Relleno automático: <strong>${añadidas}</strong> clave(s) insertada(s) · ${DIN.cubetas} cubetas · D.O. Exp = ${(d.porcExp * 100).toFixed(1)}%.`;
+      this.dinMsg(m, 'success'); E.addLog(CC2.App.getModuleKey(), 'Llenar Dinámica', m, 'success');
+      CC2.App.refreshWorkspace();
     },
     dinClear() {
       L.confirm('Reiniciar estructura', '¿Volver al tamaño original de cubetas y vaciar claves?', 'Reiniciar', true, () => {
@@ -843,6 +943,7 @@
                 <button onclick="CC2.ModExternas.sbxInsert()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Insertar</button>
                 <button onclick="CC2.ModExternas.sbxRun('${sid}', false)" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Buscar</button>
                 <button onclick="CC2.ModExternas.sbxRun('${sid}', true)" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Eliminar</button>
+                <button onclick="CC2.ModExternas.sbxFill()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Llenar</button>
                 <button onclick="CC2.ModExternas.sbxClear()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Limpiar</button>
               </div>
             </div>
@@ -881,6 +982,7 @@
                 <button onclick="CC2.ModExternas.hxeInsert()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Insertar</button>
                 <button onclick="CC2.ModExternas.hxeRun(false)" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Buscar</button>
                 <button onclick="CC2.ModExternas.hxeRun(true)" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Eliminar</button>
+                <button onclick="CC2.ModExternas.hxeFill()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Llenar</button>
                 <button onclick="CC2.ModExternas.hxeClear()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Limpiar</button>
               </div>
             </div>
@@ -920,6 +1022,7 @@
                 <button onclick="CC2.ModExternas.dinInsert()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Insertar</button>
                 <button onclick="CC2.ModExternas.dinRun(false)" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Buscar</button>
                 <button onclick="CC2.ModExternas.dinRun(true)" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Eliminar</button>
+                <button onclick="CC2.ModExternas.dinFill()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Llenar</button>
                 <button onclick="CC2.ModExternas.dinClear()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Limpiar</button>
               </div>
             </div>
