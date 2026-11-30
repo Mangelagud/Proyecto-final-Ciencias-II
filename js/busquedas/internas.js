@@ -86,6 +86,24 @@
     return base0 + 1;
   }
 
+  // Reinserta una clave en la tabla de direccionamiento abierto siguiendo la
+  // misma secuencia de sondeo que usa la inserción, partiendo de su posición
+  // base H(k). Se usa tras un borrado para recolocar el resto del cluster y
+  // evitar que queden claves inalcanzables por el hueco dejado.
+  function openAddrReinsert(key) {
+    const row0 = calcHashInt(key, HASH.method, HASH.size) - 1;
+    const col = HASH.collision;
+    let pos = row0, att = 0, lim = Math.min(HASH.size, 500);
+    while (att < lim && HASH.table.has(pos)) {
+      att++;
+      if (col === 'lineal') pos = (row0 + att) % HASH.size;
+      else if (col === 'cuadratica') pos = (row0 + att * att) % HASH.size;
+      else pos = calcHashInt(String(pos + 2), HASH.method, HASH.size) - 1;
+    }
+    HASH.table.set(pos, key);
+    return pos;
+  }
+
   // =========================================================================
   // 3. RESIDUOS (Digital, Tries, Múltiple, Huffman)
   // =========================================================================
@@ -657,8 +675,21 @@
             if (isDelete) {
               HASH.hl = { [`r-${fPos}`]: 'delete' }; CC2.App.refreshWorkspace();
               E.schedule(() => {
-                HASH.table.delete(fPos); HASH.hl = {}; if (inp) inp.value = '';
-                const m = `Clave <strong>"${key}"</strong> eliminada de posición <strong>${fPos + 1}</strong>.`;
+                HASH.table.delete(fPos);
+                // Reorganizar las cadenas de sondeo: al borrar se deja un hueco
+                // que haría inalcanzables a las claves insertadas después por
+                // colisión. Reinsertamos el resto de claves (todas menos la
+                // borrada) para reconstruir las secuencias de sondeo sin huecos.
+                // Se reinsertan ordenadas por posición hash base y, a igualdad,
+                // por su posición actual (que refleja el orden de llegada), de
+                // modo que cada cadena se reconstruye de forma determinista.
+                const survivors = Array.from(HASH.table.entries())
+                  .map(([slot, k]) => ({ slot, k, base: calcHashInt(k, HASH.method, HASH.size) - 1 }))
+                  .sort((a, b) => a.base !== b.base ? a.base - b.base : a.slot - b.slot);
+                HASH.table.clear();
+                survivors.forEach(s => openAddrReinsert(s.k));
+                HASH.hl = {}; if (inp) inp.value = '';
+                const m = `Clave <strong>"${key}"</strong> eliminada de posición <strong>${fPos + 1}</strong>. Cadenas de sondeo reorganizadas.`;
                 this.hashMsg(m, 'success'); E.addLog(modKey, 'Eliminar Hash', m, 'success'); E.animating = false; CC2.App.refreshWorkspace();
               }, E.delay(450));
             } else {
