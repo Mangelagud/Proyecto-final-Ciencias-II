@@ -1,0 +1,580 @@
+/* =========================================================================
+   Estilos Globales — Simulador Ciencias de la Computación II
+   Paleta sin exceso de blanco (Grafito Profundo por defecto + Acero Suave)
+   y sistema de botones modernos con degradados y bordes definidos.
+   ========================================================================= */
+
+/* ---------------- VARIABLES DE TEMA ---------------- */
+:root,
+[data-theme="grafito"] {
+  --bg-page: #0B1220;
+  --bg-page-grid: rgba(99, 102, 241, 0.085);
+  --bg-topbar: #070C17;
+  --bg-subbar: #101A2E;
+  --bg-surface: #142038;
+  --bg-surface-2: #1B2A47;
+  --bg-surface-3: #233659;
+  --bg-canvas: #0E172A;
+  --bg-canvas-dot: rgba(148, 163, 184, 0.18);
+  --bg-input: #0C1425;
+  --border-main: #273A5C;
+  --border-soft: #1F2F4C;
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --svg-halo: #0E172A;
+  --svg-edge-text: #E2E8F0;
+  --svg-link: #64748B;
+  --table-th-bg: #1E2E4D;
+  --table-th-text: #E2E8F0;
+  --table-border: #2C4166;
+  --tint-blue-bg: rgba(59, 130, 246, 0.14);
+  --tint-blue-bd: rgba(96, 165, 250, 0.34);
+  --tint-blue-tx: #BFDBFE;
+  --tint-em-bg: rgba(20, 184, 166, 0.13);
+  --tint-em-bd: rgba(45, 212, 191, 0.32);
+  --tint-em-tx: #99F6E4;
+  --tint-vi-bg: rgba(139, 92, 246, 0.15);
+  --tint-vi-bd: rgba(167, 139, 250, 0.34);
+  --tint-vi-tx: #DDD6FE;
+  --tint-or-bg: rgba(245, 158, 11, 0.14);
+  --tint-or-bd: rgba(251, 191, 36, 0.34);
+  --tint-or-tx: #FDE68A;
+  --tint-ro-bg: rgba(244, 63, 94, 0.15);
+  --tint-ro-bd: rgba(251, 113, 133, 0.34);
+  --tint-ro-tx: #FECDD3;
+  --btn-sec-bg: #1E2E4A;
+  --btn-sec-hover: #293F63;
+  --btn-sec-bd: #39537D;
+  --btn-sec-tx: #E2E8F0;
+}
+
+/* Tema alterno: Acero Suave (cero blanco puro, ideal para proyector/luz intensa) */
+[data-theme="acero"] {
+  --bg-page: #C8D4E3;
+  --bg-page-grid: rgba(51, 65, 85, 0.09);
+  --bg-topbar: #0F172A;
+  --bg-subbar: #D7E1EE;
+  --bg-surface: #E3EAF4;
+  --bg-surface-2: #D4DFEE;
+  --bg-surface-3: #C3D1E5;
+  --bg-canvas: #DAE3F0;
+  --bg-canvas-dot: rgba(71, 85, 105, 0.22);
+  --bg-input: #ECF1F8;
+  --border-main: #AEBFD6;
+  --border-soft: #BFCDE0;
+  --text-primary: #0F172A;
+  --text-secondary: #1E293B;
+  --text-muted: #475569;
+  --svg-halo: #DAE3F0;
+  --svg-edge-text: #1E293B;
+  --svg-link: #64748B;
+  --table-th-bg: #C7D5E8;
+  --table-th-text: #0F172A;
+  --table-border: #A9BAD2;
+  --tint-blue-bg: #CFE0F7;
+  --tint-blue-bd: #93B8EA;
+  --tint-blue-tx: #1E3A8A;
+  --tint-em-bg: #CBEAE2;
+  --tint-em-bd: #7ACBB6;
+  --tint-em-tx: #115E59;
+  --tint-vi-bg: #DFD8F7;
+  --tint-vi-bd: #B3A4E8;
+  --tint-vi-tx: #4C1D95;
+  --tint-or-bg: #F3E2C6;
+  --tint-or-bd: #E2B878;
+  --tint-or-tx: #7C2D12;
+  --tint-ro-bg: #F3D4DC;
+  --tint-ro-bd: #E29BAE;
+  --tint-ro-tx: #881337;
+  --btn-sec-bg: #CBD6E6;
+  --btn-sec-hover: #BAC8DC;
+  --btn-sec-bd: #9FB2CC;
+  --btn-sec-tx: #0F172A;
+}
+
+/* ---------------- ESCALA LEGIBLE ---------------- */
+html { font-size: 17px; }
+@media (min-width: 1024px) { html { font-size: 18px; } }
+
+.text-\[10px\]    { font-size: 0.78rem !important; line-height: 1.35 !important; }
+.text-\[10\.5px\] { font-size: 0.80rem !important; line-height: 1.38 !important; }
+.text-\[11px\]    { font-size: 0.83rem !important; line-height: 1.42 !important; }
+.text-xs          { font-size: 0.86rem !important; line-height: 1.45 !important; }
+
+main.max-w-7xl { max-width: 90rem !important; }
+
+/* ---------------- FONDOS Y SUPERFICIES (ADIOS EXCESO DE BLANCO) ---------------- */
+body {
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+}
+
+.bg-grid-arch {
+  background-color: var(--bg-page);
+  background-image:
+    linear-gradient(to right, var(--bg-page-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-page-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.canvas-grid {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--bg-canvas-dot) 1.15px, transparent 1.15px);
+  background-size: 18px 18px;
+}
+
+.cc2-topbar {
+  background-color: var(--bg-topbar) !important;
+  border-color: var(--border-soft) !important;
+}
+
+.cc2-subbar {
+  background-color: var(--bg-subbar) !important;
+  border-color: var(--border-main) !important;
+}
+
+.cc2-modal-card {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-main) !important;
+  color: var(--text-primary) !important;
+}
+
+/* Mapeo limpio de superficies de los 16 archivos (sin tocar Bloques 1, 2 y 3) */
+.bg-white { background-color: var(--bg-surface) !important; }
+.bg-slate-50,
+.bg-slate-50\/90,
+.bg-slate-50\/70,
+.bg-slate-50\/50 { background-color: var(--bg-surface-2) !important; }
+.bg-slate-100,
+.bg-slate-200\/70 { background-color: var(--bg-surface-3) !important; }
+
+/* Cajas tintadas de acento */
+.bg-blue-50, .bg-blue-50\/50, .bg-blue-50\/60 { background-color: var(--tint-blue-bg) !important; }
+.bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/60, .bg-emerald-50\/70,
+.bg-teal-50\/50 { background-color: var(--tint-em-bg) !important; }
+.bg-violet-50\/50, .bg-violet-50\/60, .bg-indigo-50\/60 { background-color: var(--tint-vi-bg) !important; }
+.bg-orange-50, .bg-orange-50\/60, .bg-amber-50\/70 { background-color: var(--tint-or-bg) !important; }
+.bg-rose-50, .bg-rose-50\/70 { background-color: var(--tint-ro-bg) !important; }
+
+/* Bordes */
+.border-slate-200,
+.border-slate-200\/90,
+.border-slate-200\/80 { border-color: var(--border-main) !important; }
+.border-slate-100,
+.border-slate-200\/70 { border-color: var(--border-soft) !important; }
+.divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--border-soft) !important; }
+.border-blue-200, .border-blue-200\/80, .border-blue-300 { border-color: var(--tint-blue-bd) !important; }
+.border-emerald-200, .border-emerald-200\/80, .border-teal-200\/80 { border-color: var(--tint-em-bd) !important; }
+.border-violet-200, .border-violet-200\/80, .border-indigo-200 { border-color: var(--tint-vi-bd) !important; }
+.border-orange-200, .border-orange-300, .border-amber-200 { border-color: var(--tint-or-bd) !important; }
+.border-rose-200 { border-color: var(--tint-ro-bd) !important; }
+
+/* Tipografía adaptada a ambos temas */
+.text-navy-900,
+.text-slate-800 { color: var(--text-primary) !important; }
+.text-slate-700,
+.text-slate-600 { color: var(--text-secondary) !important; }
+.text-slate-500,
+.text-slate-400 { color: var(--text-muted) !important; }
+
+.text-blue-900, .text-blue-800, .text-blue-700 { color: var(--tint-blue-tx) !important; }
+.text-emerald-900, .text-emerald-800, .text-emerald-700,
+.text-teal-900, .text-teal-800 { color: var(--tint-em-tx) !important; }
+.text-violet-900, .text-indigo-900 { color: var(--tint-vi-tx) !important; }
+.text-orange-900, .text-orange-800, .text-orange-700, .text-amber-900, .text-amber-800 { color: var(--tint-or-tx) !important; }
+.text-rose-900, .text-rose-700 { color: var(--tint-ro-tx) !important; }
+
+/* Inputs y selects */
+input[type="text"],
+input[type="number"],
+select {
+  min-height: 2.35rem;
+  font-size: 0.88rem !important;
+  background-color: var(--bg-input) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-main) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+input::placeholder { color: var(--text-muted) !important; opacity: 0.8; }
+input:focus, select:focus {
+  outline: none !important;
+  border-color: #6366F1 !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22) !important;
+}
+
+/* =========================================================================
+   NUEVO SISTEMA DE BOTONES (Degradados modernos, sobrios y consistentes)
+   ========================================================================= */
+button {
+  line-height: 1.3;
+  transition: transform 0.16s ease, box-shadow 0.18s ease, filter 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+/* 1. Botón Principal / Buscar / Calcular / Operar (Índigo -> Cian-Azul) */
+button.bg-blue-600 {
+  background: linear-gradient(135deg, #4F46E5 0%, #2563EB 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(129, 140, 248, 0.45) !important;
+  box-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.55) !important;
+}
+button.bg-blue-600:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px -4px rgba(79, 70, 229, 0.65) !important;
+}
+
+/* 2. Botón Insertar / Agregar (Turquesa Profundo -> Esmeralda Azulado) */
+button.bg-emerald-600 {
+  background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(45, 212, 191, 0.42) !important;
+  box-shadow: 0 4px 14px -4px rgba(13, 148, 136, 0.5) !important;
+}
+button.bg-emerald-600:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px -4px rgba(13, 148, 136, 0.62) !important;
+}
+
+/* 3. Botón Eliminar (Carmesí Ahumado / Vino Moderno) */
+button.bg-rose-600 {
+  background: linear-gradient(135deg, #BE123C 0%, #9F1239 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(251, 113, 133, 0.42) !important;
+  box-shadow: 0 4px 14px -4px rgba(190, 18, 60, 0.48) !important;
+}
+button.bg-rose-600:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px -4px rgba(190, 18, 60, 0.6) !important;
+}
+
+/* 4. Botón Limpiar (Bronce / Ámbar Oscuro — legible y sobrio) */
+button.bg-amber-500 {
+  background: linear-gradient(135deg, #B45309 0%, #92400E 100%) !important;
+  color: #FEF3C7 !important;
+  border: 1px solid rgba(251, 191, 36, 0.38) !important;
+  box-shadow: 0 4px 14px -4px rgba(180, 83, 9, 0.45) !important;
+}
+button.bg-amber-500:hover {
+  filter: brightness(1.14);
+  transform: translateY(-1px);
+}
+
+/* 5. Botón Crear Estructura / Selector Activo (Violeta-Índigo Eléctrico) */
+aside button.bg-navy-900,
+button.cc2-btn-active-pill {
+  background: linear-gradient(135deg, #6366F1 0%, #4338CA 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(165, 180, 252, 0.45) !important;
+  box-shadow: 0 4px 14px -4px rgba(99, 102, 241, 0.55) !important;
+}
+aside button.bg-navy-900:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+/* Selector secundario activo (Grafo 2 / Árbol T2) */
+aside button.bg-teal-700 {
+  background: linear-gradient(135deg, #0891B2 0%, #0E7490 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(103, 232, 249, 0.42) !important;
+}
+
+/* 6. Botones Secundarios: Guardar / Cargar / Velocidad inactiva / Auxiliares */
+button.bg-slate-100,
+button.cc2-btn-secondary {
+  background-color: var(--btn-sec-bg) !important;
+  color: var(--btn-sec-tx) !important;
+  border: 1px solid var(--btn-sec-bd) !important;
+}
+button.bg-slate-100:hover,
+button.cc2-btn-secondary:hover {
+  background-color: var(--btn-sec-hover) !important;
+  border-color: #6366F1 !important;
+}
+
+/* Pestaña activa (Visualización / Bitácora) y botón velocidad activo */
+button.cc2-tab-active {
+  background: linear-gradient(135deg, #4F46E5 0%, #3B82F6 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px -2px rgba(79, 70, 229, 0.55) !important;
+}
+button.cc2-speed-active {
+  background: linear-gradient(135deg, #0891B2 0%, #2563EB 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(103, 232, 249, 0.45) !important;
+}
+
+/* Botones pequeños dentro de encabezados de canvas ("Usar como G", "Guardar T") */
+.bg-blue-50\/60 button.bg-white,
+.bg-blue-50\/60 button.text-blue-700,
+.bg-blue-50\/60 button.text-emerald-700 {
+  background-color: var(--btn-sec-bg) !important;
+  color: var(--btn-sec-tx) !important;
+  border-color: var(--btn-sec-bd) !important;
+}
+.bg-blue-50\/60 button:hover {
+  background-color: var(--btn-sec-hover) !important;
+}
+
+/* ---------------- TARJETAS DE TEMAS ---------------- */
+.topic-card {
+  background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface-2) 100%) !important;
+  border: 1.5px solid var(--border-main) !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              border-color 0.22s ease;
+}
+.topic-card:hover {
+  transform: translateY(-4px);
+  border-color: #6366F1 !important;
+  box-shadow: 0 18px 36px -14px rgba(79, 70, 229, 0.35) !important;
+}
+.topic-card .cc2-card-stage {
+  background-color: var(--bg-canvas) !important;
+  border: 1px solid var(--border-soft) !important;
+}
+.topic-card svg text { font-weight: 800; }
+
+/* ---------------- ANIMACIONES Y SCROLLBAR ---------------- */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-view { animation: fadeSlideUp 0.24s ease-out both; }
+
+.custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.55); border-radius: 9999px; }
+.custom-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.tree-branch-line { position: relative; }
+.tree-branch-line::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 10px;
+  width: 1px;
+  background: rgba(148, 163, 184, 0.28);
+}
+
+/* =========================================================================
+   Estados Animados de Estructuras (Búsquedas y Bloques)
+   ========================================================================= */
+@keyframes simPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.045); }
+}
+@keyframes simPop {
+  0%   { opacity: 0; transform: translateY(-8px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes simFadeOut {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.25; transform: scale(0.86); }
+}
+
+.sim-eval {
+  background-color: #F59E0B !important;
+  border-color: #FCD34D !important;
+  color: #0F172A !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
+  animation: simPulse 0.48s ease infinite;
+}
+.sim-pivot {
+  background-color: #9333EA !important;
+  border-color: #C084FC !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.28);
+}
+.sim-found,
+.sim-insert {
+  background-color: #0D9488 !important;
+  border-color: #2DD4BF !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.3);
+  animation: simPop 0.35s ease;
+}
+.sim-delete {
+  background-color: #BE123C !important;
+  border-color: #FB7185 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.3);
+  animation: simFadeOut 0.45s ease forwards;
+}
+.sim-discarded {
+  opacity: 0.35;
+}
+.sim-collision {
+  background-color: #C2410C !important;
+  border-color: #FB923C !important;
+  color: #FFFFFF !important;
+}
+
+/* =========================================================================
+   Estilos Compartidos para Grafos D3, Residuos y Matrices
+   ========================================================================= */
+.grafo-svg {
+  width: 100%;
+  min-height: 350px;
+  height: auto;
+  display: block;
+}
+.grafo-link {
+  stroke: var(--svg-link);
+  stroke-width: 2.5px;
+  fill: none;
+  transition: stroke 0.2s ease, stroke-width 0.2s ease;
+}
+.grafo-node-circle {
+  fill: #4F46E5;
+  stroke: #A5B4FC;
+  stroke-width: 2.2px;
+  cursor: grab;
+  transition: fill 0.2s ease, stroke 0.2s ease;
+}
+.grafo-node-circle:active { cursor: grabbing; }
+.grafo-node-ellipsis {
+  fill: var(--bg-surface-3);
+  stroke: var(--text-muted);
+  stroke-width: 2px;
+  stroke-dasharray: 4 3;
+}
+.grafo-node-label {
+  font-size: 13.5px !important;
+  fill: #FFFFFF;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  pointer-events: none;
+  user-select: none;
+}
+.grafo-node-subtext {
+  font-size: 12px !important;
+  fill: var(--svg-edge-text);
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  paint-order: stroke;
+  stroke: var(--svg-halo);
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
+}
+.grafo-edge-label,
+.grafo-edge-sign {
+  font-size: 13px !important;
+  fill: var(--svg-edge-text);
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  paint-order: stroke;
+  stroke: var(--svg-halo);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Adaptación automática del árbol D3 de Búsquedas por Residuos en tema Grafito */
+[data-theme="grafito"] #intResD3Box circle[fill="#0F172A"] {
+  fill: #6366F1 !important;
+  stroke: #C7D2FE !important;
+}
+[data-theme="grafito"] #intResD3Box circle[stroke="#1E293B"] {
+  stroke: #94A3B8 !important;
+}
+[data-theme="grafito"] #intResD3Box rect[fill="#F8FAFC"] {
+  fill: #1E2E4A !important;
+  stroke: #475569 !important;
+}
+[data-theme="grafito"] #intResD3Box text[fill="#334155"] {
+  fill: #E2E8F0 !important;
+}
+
+/* Estados animados de nodos y aristas */
+.g-node-eval   { fill: #F59E0B !important; stroke: #FDE68A !important; stroke-width: 3.2px !important; }
+.g-node-insert,
+.g-node-found,
+.g-node-active { fill: #14B8A6 !important; stroke: #99F6E4 !important; stroke-width: 3.2px !important; }
+.g-node-delete { fill: #E11D48 !important; stroke: #FDA4AF !important; stroke-width: 3.2px !important; }
+.g-node-hoja   { fill: #F97316 !important; stroke: #FED7AA !important; stroke-width: 3.2px !important; }
+.g-node-centro { fill: #10B981 !important; stroke: #A7F3D0 !important; stroke-width: 3.6px !important; }
+.g-node-pivot  { fill: #9333EA !important; stroke: #D8B4FE !important; stroke-width: 3.2px !important; }
+
+.g-edge-eval   { stroke: #F59E0B !important; stroke-width: 3.6px !important; }
+.g-edge-insert,
+.g-edge-found  { stroke: #14B8A6 !important; stroke-width: 3.6px !important; }
+.g-edge-delete,
+.g-edge-cut    { stroke: #F43F5E !important; stroke-width: 3.6px !important; stroke-dasharray: 5 3; }
+.g-edge-mst,
+.g-edge-result { stroke: #38BDF8 !important; stroke-width: 3.6px !important; }
+.g-edge-comp   { stroke: #FB923C !important; stroke-width: 3.2px !important; stroke-dasharray: 6 3; }
+.g-edge-conj-active  { stroke: #FB7185 !important; stroke-width: 3.8px !important; }
+.g-edge-conj-blocked { stroke: #F43F5E !important; stroke-width: 2.8px !important; stroke-dasharray: 6 4; opacity: 0.78; }
+.g-edge-col-painted  { stroke-width: 4.5px !important; }
+
+.overline-txt,
+.vertice-fusionado {
+  text-decoration: overline;
+  text-decoration-thickness: 2px;
+}
+
+/* Tablas de matrices */
+.cc2-matrix-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.85rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--text-primary);
+}
+.cc2-matrix-table th,
+.cc2-matrix-table td {
+  border: 1px solid var(--table-border);
+  padding: 6px 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+.cc2-matrix-table th {
+  background: var(--table-th-bg);
+  color: var(--table-th-text);
+  font-weight: 700;
+}
+.mat-cell-pos { background: var(--tint-blue-bg) !important; color: var(--tint-blue-tx) !important; font-weight: 700; }
+.mat-cell-neg { background: var(--tint-ro-bg) !important; color: var(--tint-ro-tx) !important; font-weight: 700; }
+.mat-cell-pm  { background: var(--tint-vi-bg) !important; color: var(--tint-vi-tx) !important; font-weight: 700; }
+.mat-pivot    { background: var(--tint-or-bg) !important; color: var(--tint-or-tx) !important; font-weight: 700; }
+.mat-updated  { background: var(--tint-em-bg) !important; color: var(--tint-em-tx) !important; font-weight: 800; box-shadow: inset 0 0 0 1.5px #14B8A6; }
+
+/* Coloreado y Conjuntos */
+.col-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.conj-set-chip {
+  display: inline-block;
+  cursor: pointer;
+  color: #38BDF8;
+  text-decoration: underline;
+  border-radius: 6px;
+  padding: 2px 7px;
+  margin-bottom: 2px;
+  font-size: 0.88rem;
+  transition: all 0.16s ease;
+}
+[data-theme="acero"] .conj-set-chip { color: #1D4ED8; }
+.conj-set-chip:hover {
+  background: var(--tint-blue-bg);
+}
+.conj-set-selected {
+  background: var(--tint-em-bg) !important;
+  color: var(--tint-em-tx) !important;
+  font-weight: 700;
+  text-decoration: none !important;
+  box-shadow: 0 0 0 2px #14B8A6;
+}

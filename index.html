@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="grafito">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ciencias de la Computación II — Simulador Interactivo</title>
+
+  <!-- Restaurar tema elegido antes de pintar la página -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('cc2_theme');
+        if (saved === 'grafito' || saved === 'acero') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Fuentes: Plus Jakarta Sans (display) e Inter (interfaz) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            navy: {
+              950: '#070C17',
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155'
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px -12px rgba(2, 6, 23, 0.35)',
+            lift: '0 20px 40px -14px rgba(2, 6, 23, 0.48)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- D3.js v7 -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+
+  <!-- Estilos propios del proyecto -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-grid-arch font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Contenedor raíz de la aplicación -->
+  <div id="app" class="flex-1 flex flex-col min-h-screen"></div>
+
+  <!-- Overlay del Drawer lateral -->
+  <div id="drawerOverlay" onclick="CC2.App.closeDrawer()"
+       class="fixed inset-0 z-40 bg-navy-950/65 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <!-- Menú lateral tipo árbol -->
+  <aside id="treeDrawer"
+         class="fixed top-0 left-0 z-50 h-full w-[88vw] max-w-sm sm:max-w-md bg-navy-950 text-slate-100 shadow-2xl border-r border-slate-800 transform -translate-x-full transition-transform duration-300 ease-out flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-800/90 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-md">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/>
+            <path stroke-linecap="round" d="M10.8 7l-3.8 9M13.2 7l3.8 9"/>
+          </svg>
+        </span>
+        <div>
+          <h2 class="font-display text-base font-bold text-white leading-tight">Árbol de Temas</h2>
+          <p class="text-xs text-slate-400">Ciencias de la Computación II</p>
+        </div>
+      </div>
+      <button onclick="CC2.App.closeDrawer()" aria-label="Cerrar menú"
+              class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="drawerTreeBody" class="flex-1 overflow-y-auto px-4 py-4 space-y-2.5 custom-scroll"></div>
+
+    <div class="px-5 py-3.5 border-t border-slate-800 bg-navy-900/70 flex items-center justify-between text-xs text-slate-400">
+      <span>Navegación jerárquica</span>
+      <button onclick="CC2.App.goHome(); CC2.App.closeDrawer();"
+              class="px-3.5 py-1.5 rounded-lg cc2-btn-secondary text-xs font-semibold">
+        Ir a Inicio
+      </button>
+    </div>
+  </aside>
+
+  <!-- Modal reutilizable (Confirmación y Biblioteca compartida) -->
+  <div id="cc2ModalBackdrop"
+       class="fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="cc2ModalCard"
+         class="cc2-modal-card rounded-2xl border shadow-2xl w-full max-w-xl overflow-hidden animate-view">
+    </div>
+  </div>
+
+  <!-- Input oculto global para cargar archivos .json -->
+  <input id="cc2GlobalFileInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- ===================================================================== -->
+  <!-- 1. NÚCLEO DE LA APLICACIÓN (Orden obligatorio)                        -->
+  <!-- ===================================================================== -->
+  <script src="js/core/treeData.js"></script>
+  <script src="js/core/engine.js"></script>
+  <script src="js/core/library.js"></script>
+  <script src="js/core/app.js"></script>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MÓDULOS DE BÚSQUEDAS                                               -->
+  <!-- ===================================================================== -->
+  <script src="js/busquedas/internas.js"></script>
+  <script src="js/busquedas/externas.js"></script>
+  <script src="js/busquedas/indices.js"></script>
+
+  <!-- ===================================================================== -->
+  <!-- 3. MÓDULOS DE GRAFOS                                                  -->
+  <!-- ===================================================================== -->
+  <script src="js/grafos/graphCore.js"></script>
+  <script src="js/grafos/operaciones.js"></script>
+  <script src="js/grafos/arboles.js"></script>
+  <script src="js/grafos/algoritmos.js"></script>
+  <script src="js/grafos/matrices.js"></script>
+  <script src="js/grafos/coloreado.js"></script>
+  <script src="js/grafos/conjuntos.js"></script>
+</body>
+</html>
