@@ -310,13 +310,13 @@
     }
 
     return `
-      <div class="bg-white rounded-xl border border-slate-200 p-2 overflow-x-auto mb-4">
-        <table class="cc2-matrix-table"><thead><tr><th>Parámetro</th><th>Fórmula</th><th>Sustitución</th><th>Resultado</th></tr></thead><tbody>${tableRows}</tbody></table>
-      </div>
-      <div class="bg-white rounded-xl border border-slate-200 p-4 overflow-x-auto">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 overflow-x-auto mb-4">
         <div id="indDiagramWrap" class="relative inline-block min-w-full">
           <div id="indDiagramInner" class="flex items-start gap-2 pb-2">${colsHtml}</div>
         </div>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-2 overflow-x-auto">
+        <table class="cc2-matrix-table"><thead><tr><th>Parámetro</th><th>Fórmula</th><th>Sustitución</th><th>Resultado</th></tr></thead><tbody>${tableRows}</tbody></table>
       </div>`;
   }
 
