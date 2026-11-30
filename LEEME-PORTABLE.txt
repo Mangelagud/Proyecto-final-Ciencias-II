@@ -1,0 +1,50 @@
+====================================================================
+ PROYECTO FINAL - CIENCIAS DE LA COMPUTACION II
+ Version portable (funciona sin conexion a internet)
+====================================================================
+
+QUE ES ESTO
+-----------
+Es una aplicacion web que corre dentro del navegador. No necesita
+instalacion ni conexion a internet: todas las librerias (Tailwind, D3)
+y las fuentes estan incluidas en la carpeta "vendor".
+
+Puede copiar esta carpeta completa a una memoria USB u otro equipo y
+funcionara igual.
+
+
+COMO ABRIRLA
+------------
+Opcion 1 (recomendada) - doble clic al lanzador:
+  * Windows:        doble clic en  abrir.bat
+  * macOS / Linux:  doble clic en  abrir.command
+                    (en macOS, la primera vez: clic derecho > Abrir)
+
+  El lanzador abre la aplicacion en su navegador. Si tiene Python
+  instalado, levanta un pequeno servidor local (cierre la ventana
+  negra/terminal cuando termine de usar la app).
+
+Opcion 2 - abrir el archivo directamente:
+  Doble clic en  index.html
+  (Funciona en la mayoria de los casos; si no se ven las fuentes o los
+  graficos, use la Opcion 1.)
+
+
+IMPORTANTE
+----------
+- No borre ni mueva la carpeta "vendor", "css" ni "js": contienen todo
+  lo que la aplicacion necesita.
+- Mantenga el archivo "index.html" junto a esas carpetas.
+
+
+CONTENIDO DE LA CARPETA
+-----------------------
+  index.html .............. pagina principal
+  abrir.bat ............... lanzador para Windows
+  abrir.command ........... lanzador para macOS / Linux
+  css/ .................... estilos propios
+  js/ ..................... codigo de la aplicacion
+  vendor/ ................. librerias y fuentes locales (no tocar)
+  MANUAL_DE_USUARIO.pdf ... manual de usuario
+  MANUAL_DE_USUARIO.md .... manual en texto
+====================================================================
