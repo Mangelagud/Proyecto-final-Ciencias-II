@@ -57,6 +57,15 @@
     return b0 + 1; // Base 1
   }
 
+  // ¿Hay al menos una clave almacenada en la Hash Externa (tabla principal,
+  // listas de encadenamiento o área de desbordamiento)?
+  function hxeHasData() {
+    if (HXE.table.size) return true;
+    for (const arr of HXE.lists.values()) if (arr && arr.length) return true;
+    if (Array.isArray(HXE.overflow) && HXE.overflow.some(x => x !== null)) return true;
+    return false;
+  }
+
   // =========================================================================
   // 3. BÚSQUEDAS DINÁMICAS (Cubetas base 0, Registros base 1)
   // =========================================================================
@@ -89,6 +98,10 @@
     }
     const total = DIN.cubetas * DIN.registros;
     return { occ, total, porcExp: occ / total, porcRed: occ / DIN.cubetas };
+  }
+  // ¿Hay al menos una clave insertada en la estructura dinámica?
+  function dinHasData() {
+    return Array.isArray(DIN.ordenInsert) && DIN.ordenInsert.length > 0;
   }
   function dinInferBaseExp(actual) {
     for (let base = 2; base <= actual; base += 2) if (base + Math.floor(base / 2) === actual) return base;
@@ -306,9 +319,18 @@
       this.hxeMsg(m, 'success'); E.addLog(CC2.App.getModuleKey(), 'Crear Hash Ext', m, 'success');
       CC2.App.refreshWorkspace();
     },
-    hxeSetMethod(v) { HXE.method = v; CC2.App.refreshWorkspace(); },
-    hxeSetBase(v) { HXE.baseConv = Math.max(2, Math.min(36, parseInt(v, 10) || 7)); },
-    hxeSetCol(v) { HXE.collision = v; HXE.hl = {}; CC2.App.refreshWorkspace(); },
+    hxeSetMethod(v) {
+      if (hxeHasData()) { this.hxeMsg('No se puede cambiar la función hash con datos ingresados. Limpie la estructura para cambiarla.', 'warning'); CC2.App.refreshWorkspace(); return; }
+      HXE.method = v; CC2.App.refreshWorkspace();
+    },
+    hxeSetBase(v) {
+      if (hxeHasData()) { this.hxeMsg('No se puede cambiar la base de conversión con datos ingresados. Limpie la estructura para cambiarla.', 'warning'); CC2.App.refreshWorkspace(); return; }
+      HXE.baseConv = Math.max(2, Math.min(36, parseInt(v, 10) || 7));
+    },
+    hxeSetCol(v) {
+      if (hxeHasData()) { this.hxeMsg('No se puede cambiar la solución de colisiones con datos ingresados. Limpie la estructura para cambiarla.', 'warning'); CC2.App.refreshWorkspace(); return; }
+      HXE.collision = v; HXE.hl = {}; CC2.App.refreshWorkspace();
+    },
     hxeInsert() {
       E.cancelAll();
       if (!HXE.initialized) return this.hxeMsg('Primero debe crear la estructura.', 'warning');
@@ -490,7 +512,10 @@
       const el = document.getElementById('extStatusBanner');
       if (el) el.innerHTML = E.renderStatusBanner(DIN.msg);
     },
-    dinSetMode(v) { DIN.modo = v; DIN.parcialExp = { fase: 0, base: 0 }; DIN.parcialRed = { fase: 0, base: 0 }; CC2.App.refreshWorkspace(); },
+    dinSetMode(v) {
+      if (dinHasData()) { this.dinMsg('No se puede cambiar el modo (Total/Parcial) con datos ingresados. Limpie la estructura para cambiarlo.', 'warning'); CC2.App.refreshWorkspace(); return; }
+      DIN.modo = v; DIN.parcialExp = { fase: 0, base: 0 }; DIN.parcialRed = { fase: 0, base: 0 }; CC2.App.refreshWorkspace();
+    },
     dinCreate() {
       E.cancelAll();
       const cub = parseInt(document.getElementById('extDinCub')?.value, 10) || 2;
@@ -820,6 +845,7 @@
           </aside>`;
       } else if (sid === 'hash') {
         msg = HXE.msg; viz = renderHxeViz();
+        const hxeLocked = hxeHasData();
         controls = `
           <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-soft p-5 flex flex-col gap-4">
             <div class="pb-3 border-b border-slate-100"><h3 class="font-display text-sm font-bold text-navy-900">Hash Externa por Bloques</h3><p class="text-[11px] text-slate-400">5 funciones · Encadenamiento / Overflow (base 1)</p></div>
@@ -831,14 +857,15 @@
               <button onclick="CC2.ModExternas.hxeCreate()" class="px-4 py-1.5 rounded-xl bg-navy-900 hover:bg-slate-800 text-white text-xs font-semibold">Crear estructura</button>
             </div>
             <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-              <select onchange="CC2.ModExternas.hxeSetMethod(this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+              <select onchange="CC2.ModExternas.hxeSetMethod(this.value)" ${hxeLocked ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold ${hxeLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                 ${[['modulo','Módulo'],['cuadrado','Cuadrado'],['truncamiento','Truncamiento'],['plegamiento','Plegamiento'],['conversionBase','Conversión de Base']].map(([k,t]) => `<option value="${k}" ${HXE.method===k?'selected':''}>${t}</option>`).join('')}
               </select>
-              ${HXE.method === 'conversionBase' ? `<div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Base (2–36)</label><input type="number" min="2" max="36" value="${HXE.baseConv}" onchange="CC2.ModExternas.hxeSetBase(this.value)" class="w-28 px-2.5 py-1 rounded-xl border border-slate-200 bg-white text-xs font-mono"/></div>` : ''}
-              <select onchange="CC2.ModExternas.hxeSetCol(this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+              ${HXE.method === 'conversionBase' ? `<div><label class="text-[11px] font-semibold text-slate-600 block mb-1">Base (2–36)</label><input type="number" min="2" max="36" value="${HXE.baseConv}" ${hxeLocked ? 'disabled' : ''} onchange="CC2.ModExternas.hxeSetBase(this.value)" class="w-28 px-2.5 py-1 rounded-xl border border-slate-200 bg-white text-xs font-mono ${hxeLocked ? 'opacity-60 cursor-not-allowed' : ''}"/></div>` : ''}
+              <select onchange="CC2.ModExternas.hxeSetCol(this.value)" ${hxeLocked ? 'disabled' : ''} class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold ${hxeLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                 <option value="enlazada" ${HXE.collision==='enlazada'?'selected':''}>Encadenamiento</option>
                 <option value="overflow" ${HXE.collision==='overflow'?'selected':''}>Área de Desbordamiento (10%)</option>
               </select>
+              ${hxeLocked ? '<div class="text-[11px] text-amber-600 font-semibold leading-relaxed">🔒 Hay datos ingresados. Limpie la estructura para cambiar la función hash, la base o la solución de colisiones.</div>' : ''}
             </div>
             <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <input id="extHxeKey" type="text" placeholder="Clave numérica (${HXE.digits} dígitos)" onkeydown="if(event.key==='Enter') CC2.ModExternas.hxeInsert()" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono"/>
@@ -856,6 +883,7 @@
           </aside>`;
       } else {
         msg = DIN.msg; viz = renderDinViz();
+        const dinLocked = dinHasData();
         controls = `
           <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-soft p-5 flex flex-col gap-4">
             <div class="pb-3 border-b border-slate-100"><h3 class="font-display text-sm font-bold text-navy-900">Búsquedas Dinámicas</h3><p class="text-[11px] text-slate-400">Expansión (D.O. ≥ 75%) · Reducción (D.O. &lt; 112%)</p></div>
@@ -866,12 +894,13 @@
                 <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Dígitos</label><input id="extDinDig" type="number" min="1" max="10" value="${DIN.digits}" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono"/></div>
               </div>
               <div class="flex items-center gap-2">
-                <select onchange="CC2.ModExternas.dinSetMode(this.value)" class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <select onchange="CC2.ModExternas.dinSetMode(this.value)" ${dinLocked ? 'disabled' : ''} class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold ${dinLocked ? 'opacity-60 cursor-not-allowed' : ''}">
                   <option value="total" ${DIN.modo==='total'?'selected':''}>Modo: Total</option>
                   <option value="parcial" ${DIN.modo==='parcial'?'selected':''}>Modo: Parcial (2 fases)</option>
                 </select>
                 <button onclick="CC2.ModExternas.dinCreate()" class="px-3.5 py-1.5 rounded-xl bg-navy-900 hover:bg-slate-800 text-white text-xs font-semibold">Crear</button>
               </div>
+              ${dinLocked ? '<div class="text-[11px] text-amber-600 font-semibold leading-relaxed">🔒 Hay datos ingresados. Limpie la estructura para cambiar el modo (Total/Parcial).</div>' : ''}
             </div>
             <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <input id="extDinKey" type="text" placeholder="Clave numérica (${DIN.digits} dígitos)" onkeydown="if(event.key==='Enter') CC2.ModExternas.dinInsert()" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono"/>
