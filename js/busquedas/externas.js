@@ -71,6 +71,7 @@
   // =========================================================================
   const DIN = {
     initialized: false, cubetas: 2, cubetasOrig: 2, registros: 3, digits: 3, modo: 'total',
+    umbralExp: 75, umbralRed: 112,
     matriz: [], colisiones: [], ordenInsert: [],
     parcialExp: { fase: 0, base: 0 }, parcialRed: { fase: 0, base: 0 },
     hlCol: -1, hlCell: {}, focusCols: [], msg: null
@@ -521,9 +522,13 @@
       const cub = parseInt(document.getElementById('extDinCub')?.value, 10) || 2;
       const reg = parseInt(document.getElementById('extDinReg')?.value, 10) || 3;
       const dig = parseInt(document.getElementById('extDinDig')?.value, 10) || 3;
+      const uExp = parseFloat(document.getElementById('extDinUmbralExp')?.value);
+      const uRed = parseFloat(document.getElementById('extDinUmbralRed')?.value);
       if (cub < 2 || cub % 2 !== 0) return this.dinMsg('El número de cubetas debe ser par (≥ 2).', 'warning');
       if (reg < 1 || dig < 1) return this.dinMsg('Registros y dígitos deben ser ≥ 1.', 'warning');
-      DIN.cubetasOrig = cub; DIN.digits = dig;
+      if (!(uExp > 0 && uExp <= 100)) return this.dinMsg('El umbral de expansión debe estar entre 1 y 100 (%).', 'warning');
+      if (!(uRed > 0 && uRed <= 300)) return this.dinMsg('El umbral de reducción debe estar entre 1 y 300 (%).', 'warning');
+      DIN.cubetasOrig = cub; DIN.digits = dig; DIN.umbralExp = uExp; DIN.umbralRed = uRed;
       DIN.parcialExp = { fase: 0, base: 0 }; DIN.parcialRed = { fase: 0, base: 0 };
       dinBuild(cub, reg, false); DIN.initialized = true; DIN.hlCol = -1; DIN.hlCell = {}; DIN.focusCols = [];
       const m = `Estructura dinámica creada: <strong>${cub}</strong> cubetas (0..${cub - 1}) × <strong>${reg}</strong> reg/cubeta (1..${reg}).`;
@@ -561,7 +566,7 @@
         E.addLog(modKey, 'Insertar Dinámica', m, res.colision ? 'warning' : 'success');
         CC2.App.refreshWorkspace();
 
-        if (d.porcExp >= 0.75) {
+        if (d.porcExp * 100 >= DIN.umbralExp) {
           E.schedule(() => {
             const prevN = DIN.cubetas;
             DIN.parcialRed = { fase: 0, base: 0 };
@@ -571,7 +576,7 @@
             keys.forEach(k => dinInsertOne(k));
             const d2 = dinDO();
             DIN.hlCol = -1; DIN.hlCell = {}; DIN.focusCols = [];
-            const expMsg = `D.O. ≥ 75% → <strong>Expansión ${DIN.modo === 'total' ? 'Total' : 'Parcial'}: ${prevN} → ${nextN} cubetas</strong>. Re-insertadas ${keys.length} claves (Nueva D.O. Exp = ${(d2.porcExp * 100).toFixed(1)}%).`;
+            const expMsg = `D.O. ≥ ${DIN.umbralExp}% → <strong>Expansión ${DIN.modo === 'total' ? 'Total' : 'Parcial'}: ${prevN} → ${nextN} cubetas</strong>. Re-insertadas ${keys.length} claves (Nueva D.O. Exp = ${(d2.porcExp * 100).toFixed(1)}%).`;
             this.dinMsg(expMsg, 'info'); E.addLog(modKey, 'Expansión', expMsg, 'info');
             E.animating = false; CC2.App.refreshWorkspace();
           }, E.delay(750));
@@ -616,7 +621,7 @@
                 if (inp) inp.value = '';
                 const d = dinDO();
                 DIN.hlCol = -1; DIN.hlCell = {};
-                if (d.porcRed * 100 < 112 && DIN.cubetas > 2) {
+                if (d.porcRed * 100 < DIN.umbralRed && DIN.cubetas > 2) {
                   const prevN = DIN.cubetas;
                   DIN.parcialExp = { fase: 0, base: 0 };
                   const nextN = dinNextRed();
@@ -624,7 +629,7 @@
                   dinBuild(nextN, DIN.registros, true);
                   keys.forEach(k => dinInsertOne(k));
                   const d2 = dinDO();
-                  const rMsg = `Clave "${key}" eliminada. D.O. Red < 112% → <strong>Reducción ${DIN.modo === 'total' ? 'Total' : 'Parcial'}: ${prevN} → ${nextN} cubetas</strong> (Nueva D.O. Red = ${(d2.porcRed * 100).toFixed(1)}%).`;
+                  const rMsg = `Clave "${key}" eliminada. D.O. Red < ${DIN.umbralRed}% → <strong>Reducción ${DIN.modo === 'total' ? 'Total' : 'Parcial'}: ${prevN} → ${nextN} cubetas</strong> (Nueva D.O. Red = ${(d2.porcRed * 100).toFixed(1)}%).`;
                   this.dinMsg(rMsg, 'info'); E.addLog(modKey, 'Reducción', rMsg, 'info');
                 } else {
                   const m = `Clave <strong>"${key}"</strong> eliminada de Cubeta ${col}. D.O. Red = ${(d.porcRed * 100).toFixed(1)}%.`;
@@ -656,7 +661,7 @@
     },
     dinSave() {
       if (!DIN.initialized) return this.dinMsg('No hay estructura para guardar.', 'warning');
-      const payload = { tipo: 'dinamicaUnificada', modo: DIN.modo, cubetas: DIN.cubetas, cubetasOrig: DIN.cubetasOrig, registros: DIN.registros, digitosClave: DIN.digits, matriz: DIN.matriz, colisiones: DIN.colisiones, ordenInsert: DIN.ordenInsert, parcialExp: DIN.parcialExp, parcialRed: DIN.parcialRed };
+      const payload = { tipo: 'dinamicaUnificada', modo: DIN.modo, cubetas: DIN.cubetas, cubetasOrig: DIN.cubetasOrig, registros: DIN.registros, digitosClave: DIN.digits, umbralExp: DIN.umbralExp, umbralRed: DIN.umbralRed, matriz: DIN.matriz, colisiones: DIN.colisiones, ordenInsert: DIN.ordenInsert, parcialExp: DIN.parcialExp, parcialRed: DIN.parcialRed };
       L.downloadJson(payload, `dinamica_${DIN.modo}.json`);
       L.save({ compatGroup: 'dinamica', name: `Dinámica ${DIN.modo} (${DIN.cubetas}×${DIN.registros})`, summary: `${DIN.ordenInsert.length} claves`, payload });
       this.dinMsg('Guardado en JSON y Biblioteca.', 'success');
@@ -666,6 +671,8 @@
         if (err || !d) return this.dinMsg('Error al cargar JSON.', 'danger');
         DIN.modo = d.modo === 'parcial' ? 'parcial' : 'total';
         DIN.cubetas = d.cubetas; DIN.cubetasOrig = d.cubetasOrig || d.cubetas; DIN.registros = d.registros; DIN.digits = d.digitosClave || 3;
+        DIN.umbralExp = (typeof d.umbralExp === 'number' && d.umbralExp > 0) ? d.umbralExp : 75;
+        DIN.umbralRed = (typeof d.umbralRed === 'number' && d.umbralRed > 0) ? d.umbralRed : 112;
         DIN.matriz = d.matriz; DIN.colisiones = d.colisiones; DIN.ordenInsert = d.ordenInsert || [];
         DIN.parcialExp = d.parcialExp || { fase: 0, base: 0 }; DIN.parcialRed = d.parcialRed || { fase: 0, base: 0 };
         DIN.initialized = true; DIN.hlCol = -1; DIN.hlCell = {};
@@ -764,6 +771,7 @@
     if (!DIN.initialized) return '<div class="py-12 text-center text-xs text-slate-400">Configure cubetas (par) y registros y presione <strong>Crear estructura</strong>.</div>';
     const d = dinDO();
     const pctExp = (d.porcExp * 100).toFixed(1), pctRed = (d.porcRed * 100).toFixed(1);
+    const uExp = DIN.umbralExp, uRed = DIN.umbralRed;
     const fillExp = Math.min(100, d.porcExp * 100);
     const fillRed = Math.min(100, ((d.porcRed * 100) / 300) * 100);
     const cols = E.compactIndices(DIN.cubetas, 12, DIN.focusCols);
@@ -772,24 +780,24 @@
     return `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
         <div class="p-3 rounded-xl bg-white border border-slate-200">
-          <div class="flex justify-between text-[11px] font-semibold mb-1"><span>D.O. Expansión (umbral ≥ 75%)</span><span class="font-mono">${d.occ}/${d.total} = <strong>${pctExp}%</strong></span></div>
-          <div class="h-3 rounded-full bg-slate-100 overflow-hidden relative"><div class="h-full transition-all ${d.porcExp >= 0.75 ? 'bg-rose-500' : 'bg-emerald-500'}" style="width:${fillExp}%"></div><div class="absolute top-0 bottom-0 w-0.5 bg-navy-900" style="left:75%"></div></div>
+          <div class="flex justify-between text-[11px] font-semibold mb-1"><span>D.O. Expansión (umbral ≥ ${uExp}%)</span><span class="font-mono">${d.occ}/${d.total} = <strong>${pctExp}%</strong></span></div>
+          <div class="h-3 rounded-full bg-slate-100 overflow-hidden relative"><div class="h-full transition-all ${d.porcExp * 100 >= uExp ? 'bg-rose-500' : 'bg-emerald-500'}" style="width:${fillExp}%"></div><div class="absolute top-0 bottom-0 w-0.5 bg-navy-900" style="left:${Math.min(100, uExp)}%"></div></div>
         </div>
         <div class="p-3 rounded-xl bg-white border border-slate-200">
-          <div class="flex justify-between text-[11px] font-semibold mb-1"><span>D.O. Reducción (umbral &lt; 112%)</span><span class="font-mono">${d.occ}/${DIN.cubetas} = <strong>${pctRed}%</strong></span></div>
-          <div class="h-3 rounded-full bg-slate-100 overflow-hidden relative"><div class="h-full transition-all ${d.porcRed * 100 < 112 ? 'bg-rose-500' : 'bg-blue-500'}" style="width:${fillRed}%"></div><div class="absolute top-0 bottom-0 w-0.5 bg-navy-900" style="left:${(112 / 300) * 100}%"></div></div>
+          <div class="flex justify-between text-[11px] font-semibold mb-1"><span>D.O. Reducción (umbral &lt; ${uRed}%)</span><span class="font-mono">${d.occ}/${DIN.cubetas} = <strong>${pctRed}%</strong></span></div>
+          <div class="h-3 rounded-full bg-slate-100 overflow-hidden relative"><div class="h-full transition-all ${d.porcRed * 100 < uRed ? 'bg-rose-500' : 'bg-blue-500'}" style="width:${fillRed}%"></div><div class="absolute top-0 bottom-0 w-0.5 bg-navy-900" style="left:${Math.min(100, (uRed / 300) * 100)}%"></div></div>
         </div>
       </div>
 
       <div class="overflow-x-auto bg-white rounded-xl border border-slate-200 p-2">
         <table class="cc2-matrix-table">
           <thead>
-            <tr><th>Reg \\ Cub (0..n-1)</th>${cols.map(c => c === -1 ? '<th>•••</th>' : `<th class="${DIN.hlCol === c ? 'mat-pivot' : ''}">${c}</th>`).join('')}</tr>
+            <tr><th class="cc2-idx-col" title="Registro \\ Cubeta (cubetas base 0)">R\\C</th>${cols.map(c => c === -1 ? '<th>•••</th>' : `<th class="${DIN.hlCol === c ? 'mat-pivot' : ''}">${c}</th>`).join('')}</tr>
           </thead>
           <tbody>
             ${Array.from({ length: DIN.registros }, (_, r) => `
               <tr>
-                <th>${r + 1}</th>
+                <th class="cc2-idx-col">${r + 1}</th>
                 ${cols.map(c => {
                   if (c === -1) return '<td class="text-slate-300">•••</td>';
                   const v = DIN.matriz[c][r], h = DIN.hlCell[`${c}-${r}`];
@@ -798,7 +806,7 @@
               </tr>`).join('')}
             ${Array.from({ length: maxCol }, (_, cr) => `
               <tr>
-                <th class="text-orange-700 bg-orange-50">Col ${cr + 1}</th>
+                <th class="cc2-idx-col text-orange-700 bg-orange-50">C${cr + 1}</th>
                 ${cols.map(c => {
                   if (c === -1) return '<td class="text-slate-300">•••</td>';
                   const v = DIN.colisiones[c][cr], h = DIN.hlCell[`${c}-c${cr}`];
@@ -808,7 +816,7 @@
           </tbody>
         </table>
       </div>
-      <div class="mt-3 font-mono text-[11px] text-slate-500">Modo: <strong>${DIN.modo.toUpperCase()}</strong> · H(k) = k mod ${DIN.cubetas} · Cubetas base 0 · Registros base 1</div>`;
+      <div class="mt-3 font-mono text-[11px] text-slate-500">Modo: <strong>${DIN.modo.toUpperCase()}</strong> · H(k) = k mod ${DIN.cubetas} · Cubetas base 0 · Registros base 1 · <strong>R\\C</strong> = Registro \\ Cubeta · <strong>C#</strong> = Colisión (desbordamiento)</div>`;
   }
 
   CC2.registerModule('busquedas', 'externas', {
@@ -889,9 +897,13 @@
             <div class="pb-3 border-b border-slate-100"><h3 class="font-display text-sm font-bold text-navy-900">Búsquedas Dinámicas</h3><p class="text-[11px] text-slate-400">Expansión (D.O. ≥ 75%) · Reducción (D.O. &lt; 112%)</p></div>
             <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <div class="grid grid-cols-3 gap-2">
-                <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Cubetas (par)</label><input id="extDinCub" type="number" min="2" step="2" value="${DIN.cubetasOrig}" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono"/></div>
-                <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Reg/cub</label><input id="extDinReg" type="number" min="1" max="20" value="${DIN.registros}" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono"/></div>
-                <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Dígitos</label><input id="extDinDig" type="number" min="1" max="10" value="${DIN.digits}" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono"/></div>
+                <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Cubetas (par)</label><input id="extDinCub" type="number" min="2" step="2" value="${DIN.cubetasOrig}" ${dinLocked ? 'disabled' : ''} class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono ${dinLocked ? 'opacity-60 cursor-not-allowed' : ''}"/></div>
+                <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Reg/cub</label><input id="extDinReg" type="number" min="1" max="20" value="${DIN.registros}" ${dinLocked ? 'disabled' : ''} class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono ${dinLocked ? 'opacity-60 cursor-not-allowed' : ''}"/></div>
+                <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Dígitos</label><input id="extDinDig" type="number" min="1" max="10" value="${DIN.digits}" ${dinLocked ? 'disabled' : ''} class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono ${dinLocked ? 'opacity-60 cursor-not-allowed' : ''}"/></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Umbral Expansión (%)</label><input id="extDinUmbralExp" type="number" min="1" max="100" step="0.1" value="${DIN.umbralExp}" ${dinLocked ? 'disabled' : ''} class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono ${dinLocked ? 'opacity-60 cursor-not-allowed' : ''}"/></div>
+                <div><label class="text-[10px] font-semibold text-slate-600 block mb-1">Umbral Reducción (%)</label><input id="extDinUmbralRed" type="number" min="1" max="300" step="0.1" value="${DIN.umbralRed}" ${dinLocked ? 'disabled' : ''} class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono ${dinLocked ? 'opacity-60 cursor-not-allowed' : ''}"/></div>
               </div>
               <div class="flex items-center gap-2">
                 <select onchange="CC2.ModExternas.dinSetMode(this.value)" ${dinLocked ? 'disabled' : ''} class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold ${dinLocked ? 'opacity-60 cursor-not-allowed' : ''}">
@@ -900,7 +912,7 @@
                 </select>
                 <button onclick="CC2.ModExternas.dinCreate()" class="px-3.5 py-1.5 rounded-xl bg-navy-900 hover:bg-slate-800 text-white text-xs font-semibold">Crear</button>
               </div>
-              ${dinLocked ? '<div class="text-[11px] text-amber-600 font-semibold leading-relaxed">🔒 Hay datos ingresados. Limpie la estructura para cambiar el modo (Total/Parcial).</div>' : ''}
+              ${dinLocked ? '<div class="text-[11px] text-amber-600 font-semibold leading-relaxed">🔒 Hay datos ingresados. Limpie la estructura para cambiar el modo, los umbrales o la configuración.</div>' : ''}
             </div>
             <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
               <input id="extDinKey" type="text" placeholder="Clave numérica (${DIN.digits} dígitos)" onkeydown="if(event.key==='Enter') CC2.ModExternas.dinInsert()" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-mono"/>

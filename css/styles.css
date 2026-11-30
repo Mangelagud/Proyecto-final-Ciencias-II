@@ -540,6 +540,14 @@ button.cc2-speed-active {
   color: var(--table-th-text);
   font-weight: 700;
 }
+/* Columna de índices (encabezados de fila): ancho mínimo para no desperdiciar espacio */
+.cc2-matrix-table th.cc2-idx-col,
+.cc2-matrix-table td.cc2-idx-col {
+  width: 1%;
+  padding-left: 6px;
+  padding-right: 6px;
+  white-space: nowrap;
+}
 .mat-cell-pos { background: var(--tint-blue-bg) !important; color: var(--tint-blue-tx) !important; font-weight: 700; }
 .mat-cell-neg { background: var(--tint-ro-bg) !important; color: var(--tint-ro-tx) !important; font-weight: 700; }
 .mat-cell-pm  { background: var(--tint-vi-bg) !important; color: var(--tint-vi-tx) !important; font-weight: 700; }
