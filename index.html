@@ -17,13 +17,11 @@
     })();
   </script>
 
-  <!-- Fuentes: Plus Jakarta Sans (display) e Inter (interfaz) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Fuentes locales: Plus Jakarta Sans (display) e Inter (interfaz) -->
+  <link href="vendor/fonts/fonts.css" rel="stylesheet" />
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind CSS (copia local para funcionar sin conexión) -->
+  <script src="vendor/tailwind.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -49,8 +47,8 @@
     };
   </script>
 
-  <!-- D3.js v7 -->
-  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <!-- D3.js v7 (copia local para funcionar sin conexión) -->
+  <script src="vendor/d3.min.js"></script>
 
   <!-- Estilos propios del proyecto -->
   <link rel="stylesheet" href="css/styles.css" />
