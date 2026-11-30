@@ -414,14 +414,26 @@
       SB.data.push(v.key); SB.data.sort(cmpAlpha);
       const pos0 = SB.data.indexOf(v.key);
       if (inp) inp.value = '';
-      SB.focus = [pos0]; SB.hl = { [pos0]: 'eval' }; E.animating = true; CC2.App.refreshWorkspace();
+      const modKey = CC2.App.getModuleKey();
+      E.animating = true;
+      // Animación: recorrido secuencial comparando posición por posición hasta
+      // localizar el lugar ordenado donde se ubica la nueva clave (pos0).
+      let t = 0;
+      for (let i = 0; i < pos0; i++) {
+        E.schedule(() => {
+          SB.focus = [i]; SB.hl = { [i]: 'eval' };
+          E.addLog(modKey, `Paso ${i + 1}`, `Comparando posición <strong>${i + 1}</strong> (<code>${SB.data[i]}</code>) con <code>${v.key}</code> → continúa.`, 'step');
+          CC2.App.refreshWorkspace();
+        }, t);
+        t += E.delay(300);
+      }
       E.schedule(() => {
-        SB.hl = { [pos0]: 'insert' };
+        SB.focus = [pos0]; SB.hl = { [pos0]: 'insert' };
         const m = `Clave <strong>"${v.key}"</strong> insertada en posición <strong>${pos0 + 1}</strong> (${SB.data.length}/${SB.size.toLocaleString()}).`;
-        this.sbMsg(m, 'success'); E.addLog(CC2.App.getModuleKey(), 'Insertar', m, 'success');
+        this.sbMsg(m, 'success'); E.addLog(modKey, 'Insertar', m, 'success');
         CC2.App.refreshWorkspace();
         E.schedule(() => { SB.hl = {}; E.animating = false; CC2.App.refreshWorkspace(); }, E.delay(700));
-      }, E.delay(320));
+      }, t);
     },
     sbRun(mode, isDelete) {
       E.cancelAll();
