@@ -357,12 +357,22 @@
     });
 
     const hl = RES[m].hl, hlColor = RES[m].hlColor;
+    // Color de relleno del nodo (se reutiliza para decidir el color del texto).
+    const nodeFill = d => (hl && d.data.orig === hl ? (hlColor || '#10B981') : (d.depth === 0 ? '#0F172A' : (d.data.orig ? '#2563EB' : '#94A3B8')));
+    // Luminancia relativa del color del nodo → texto oscuro sobre fondos claros,
+    // texto blanco sobre fondos oscuros, para que el contenido siempre se lea.
+    const textColor = d => {
+      const hex = nodeFill(d).replace('#', '');
+      const r = parseInt(hex.substring(0, 2), 16), gC = parseInt(hex.substring(2, 4), 16), b = parseInt(hex.substring(4, 6), 16);
+      const lum = (0.299 * r + 0.587 * gC + 0.114 * b) / 255;
+      return lum > 0.6 ? '#0F172A' : '#FFF';
+    };
     const ng = g.selectAll('.rn').data(root.descendants()).enter().append('g').attr('transform', d => `translate(${d.x},${d.y})`);
     ng.append('circle')
       .attr('r', d => d.data.ph ? 0 : (isMult ? (d.depth === 0 ? 15 : 12) : (d.depth === 0 ? 20 : 17)))
-      .attr('fill', d => d.data.ph ? 'none' : (hl && d.data.orig === hl ? (hlColor || '#10B981') : (d.depth === 0 ? '#0F172A' : (d.data.orig ? '#2563EB' : '#94A3B8'))))
+      .attr('fill', d => d.data.ph ? 'none' : nodeFill(d))
       .attr('stroke', d => d.data.ph ? 'none' : '#1E293B').attr('stroke-width', d => d.depth === 0 ? 2.4 : 1.5);
-    ng.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('font-size', isMult ? '9.5px' : '11px').attr('font-weight', '700').attr('font-family', 'monospace').attr('fill', '#FFF').text(d => d.data.ph ? '' : d.data.name);
+    ng.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('font-size', isMult ? '9.5px' : '11px').attr('font-weight', '700').attr('font-family', 'monospace').attr('fill', d => d.data.ph ? 'none' : textColor(d)).text(d => d.data.ph ? '' : d.data.name);
 
     if (m === 'huffman') {
       ng.each(function (d) {
