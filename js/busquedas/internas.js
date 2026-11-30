@@ -19,6 +19,20 @@
     return { ok: true, key: s };
   }
 
+  // Genera una clave numérica aleatoria de exactamente `digits` dígitos
+  // (primer dígito 1-9 para longitudes > 1, así siempre tiene la longitud pedida).
+  function randKey(digits) {
+    const d = Math.max(1, digits);
+    let s = d > 1 ? String(1 + Math.floor(Math.random() * 9)) : String(Math.floor(Math.random() * 10));
+    for (let i = 1; i < d; i++) s += String(Math.floor(Math.random() * 10));
+    return s;
+  }
+  // Cantidad objetivo para el relleno automático: ~60% de la capacidad,
+  // acotada a un máximo razonable para no saturar la visualización.
+  function randFillCount(capacidad) {
+    return Math.max(1, Math.min(Math.ceil(capacidad * 0.6), 50));
+  }
+
   function keyToNumber(key) {
     let out = '';
     for (let i = 0; i < key.length; i++) {
@@ -102,6 +116,42 @@
     }
     HASH.table.set(pos, key);
     return pos;
+  }
+
+  // Coloca una clave en la tabla hash según el método de colisión actual, sin
+  // animación. Devuelve true si se insertó, false si ya existía o no cupo.
+  // Reproduce las mismas reglas de colocación que hashInsert.
+  function hashPlace(key) {
+    const h1 = calcHashInt(key, HASH.method, HASH.size), row0 = h1 - 1, col = HASH.collision;
+    if (col === 'anidados') {
+      for (const mp of HASH.matrix.values()) for (const x of mp.values()) if (x === key) return false;
+      const rowMap = HASH.matrix.get(row0) || new Map();
+      let cFree = -1;
+      for (let c = 0; c < HASH.size; c++) if (!rowMap.has(c)) { cFree = c; break; }
+      if (cFree === -1) return false;
+      rowMap.set(cFree, key); HASH.matrix.set(row0, rowMap); return true;
+    }
+    if (col === 'enlazada') {
+      const list = HASH.lists.get(row0) || [];
+      if (list.includes(key)) return false;
+      list.push(key); HASH.lists.set(row0, list); return true;
+    }
+    for (const x of HASH.table.values()) if (x === key) return false;
+    if (HASH.table.size >= HASH.size) return false;
+    let pos = row0, att = 0, lim = Math.min(HASH.size, 500);
+    while (att < lim && HASH.table.has(pos)) {
+      att++;
+      if (col === 'lineal') pos = (row0 + att) % HASH.size;
+      else if (col === 'cuadratica') pos = (row0 + att * att) % HASH.size;
+      else pos = calcHashInt(String(pos + 2), HASH.method, HASH.size) - 1;
+    }
+    if (HASH.table.has(pos)) return false;
+    HASH.table.set(pos, key); return true;
+  }
+
+  // Capacidad total de la tabla hash según el método de colisión.
+  function hashCapacity() {
+    return HASH.collision === 'anidados' ? HASH.size * HASH.size : HASH.collision === 'enlazada' ? HASH.size * 5 : HASH.size;
   }
 
   // ¿Hay al menos una clave almacenada en cualquiera de las representaciones
@@ -520,6 +570,25 @@
       if (isDelete) L.confirm('Eliminar clave', `¿Desea eliminar la clave "${v.key}"?`, 'Eliminar', true, execute);
       else execute();
     },
+    sbFill() {
+      E.cancelAll();
+      if (!SB.initialized) return this.sbMsg('Primero debe crear la estructura.', 'warning');
+      const libres = SB.size - SB.data.length;
+      if (libres <= 0) return this.sbMsg('La estructura ya está llena.', 'warning');
+      const cuantos = Math.min(libres, randFillCount(SB.size));
+      const existentes = new Set(SB.data);
+      let añadidas = 0, intentos = 0, tope = cuantos * 40;
+      while (añadidas < cuantos && intentos < tope) {
+        intentos++;
+        const k = randKey(SB.digits);
+        if (existentes.has(k)) continue;
+        existentes.add(k); SB.data.push(k); añadidas++;
+      }
+      SB.data.sort(cmpAlpha); SB.hl = {}; SB.focus = [];
+      const m = `Relleno automático: <strong>${añadidas}</strong> clave(s) aleatoria(s) insertada(s) (${SB.data.length}/${SB.size.toLocaleString()}).`;
+      this.sbMsg(m, 'success'); E.addLog(CC2.App.getModuleKey(), 'Llenar', m, 'success');
+      CC2.App.refreshWorkspace();
+    },
     sbClear() {
       if (!SB.initialized) return this.sbMsg('Primero debe crear la estructura.', 'warning');
       L.confirm('Limpiar estructura', '¿Desea vaciar todas las claves?', 'Limpiar', true, () => {
@@ -777,6 +846,23 @@
 
       if (isDelete) L.confirm('Eliminar clave', `¿Desea eliminar "${key}" de la tabla Hash?`, 'Eliminar', true, execute);
       else execute();
+    },
+    hashFill() {
+      E.cancelAll();
+      if (!HASH.initialized) return this.hashMsg('Primero debe crear la estructura.', 'warning');
+      const ocupados = HASH.table.size + Array.from(HASH.lists.values()).reduce((s, a) => s + a.length, 0) + Array.from(HASH.matrix.values()).reduce((s, mp) => s + mp.size, 0);
+      const libres = hashCapacity() - ocupados;
+      if (libres <= 0) return this.hashMsg('La tabla ya está llena.', 'warning');
+      const cuantos = Math.min(libres, randFillCount(HASH.size));
+      let añadidas = 0, intentos = 0, tope = cuantos * 60;
+      while (añadidas < cuantos && intentos < tope) {
+        intentos++;
+        if (hashPlace(randKey(HASH.digits))) añadidas++;
+      }
+      HASH.hl = {}; HASH.focus = [];
+      const m = `Relleno automático: <strong>${añadidas}</strong> clave(s) aleatoria(s) insertada(s) con <em>${HASH.method} / ${HASH.collision}</em>.`;
+      this.hashMsg(m, 'success'); E.addLog(CC2.App.getModuleKey(), 'Llenar Hash', m, 'success');
+      CC2.App.refreshWorkspace();
     },
     hashClear() {
       if (!HASH.initialized) return this.hashMsg('Primero debe crear la estructura.', 'warning');
@@ -1169,6 +1255,7 @@
                 <button onclick="CC2.ModInternas.sbInsert()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Insertar</button>
                 <button onclick="CC2.ModInternas.sbRun('${sid}', false)" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Buscar</button>
                 <button onclick="CC2.ModInternas.sbRun('${sid}', true)" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Eliminar</button>
+                <button onclick="CC2.ModInternas.sbFill()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Llenar</button>
                 <button onclick="CC2.ModInternas.sbClear()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Limpiar</button>
               </div>
             </div>
@@ -1210,6 +1297,7 @@
                 <button onclick="CC2.ModInternas.hashInsert()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Insertar</button>
                 <button onclick="CC2.ModInternas.hashRun(false)" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Buscar</button>
                 <button onclick="CC2.ModInternas.hashRun(true)" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Eliminar</button>
+                <button onclick="CC2.ModInternas.hashFill()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Llenar</button>
                 <button onclick="CC2.ModInternas.hashClear()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Limpiar</button>
               </div>
             </div>
