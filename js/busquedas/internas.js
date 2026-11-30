@@ -135,6 +135,24 @@
   const letterNum = ch => { const c = (ch || '').toUpperCase(); return c >= 'A' && c <= 'Z' ? c.charCodeAt(0) - 64 : null; };
   const letterBin = (ch, bits = 5) => { const n = letterNum(ch); return n === null ? null : n.toString(2).padStart(bits, '0'); };
 
+  // HTML de comparación bit a bit entre el binario de la clave nueva y el de
+  // la clave con la que colisiona. Resalta en verde los bits comunes (prefijo
+  // compartido) y en rojo el primer bit que difiere (donde se ramifica).
+  function bitCompareHtml(chNew, chOther) {
+    const binNew = letterBin(chNew, 5), binOther = letterBin(chOther, 5);
+    let div = 0;
+    while (div < binNew.length && div < binOther.length && binNew[div] === binOther[div]) div++;
+    const divMsg = (div >= binNew.length)
+      ? 'Prefijos idénticos en los 5 bits.'
+      : `Primer bit distinto en la posición <strong>${div + 1}</strong> → se ramifica aquí (<code>${chNew}</code>→${binNew[div] === '1' ? 'der' : 'izq'}, <code>${chOther}</code>→${binOther[div] === '1' ? 'der' : 'izq'}).`;
+    return `<div class="space-y-1">
+      <div class="text-[11px] font-semibold text-slate-600 mb-1">Colisión: comparación bit a bit</div>
+      <div class="flex items-center gap-2 font-mono"><span class="font-bold text-navy-900 w-28 shrink-0"><code>${chNew}</code> (nueva)</span><span class="inline-flex gap-0.5">${binNew.split('').map((b, i) => `<span class="inline-block w-4 text-center rounded ${i < div ? 'text-emerald-700 bg-emerald-100' : (i === div ? 'text-rose-700 bg-rose-100 font-bold' : 'text-slate-400')}">${b}</span>`).join('')}</span><span class="text-slate-400 text-[10px]">= ${letterNum(chNew)}</span></div>
+      <div class="flex items-center gap-2 font-mono"><span class="font-bold text-navy-900 w-28 shrink-0"><code>${chOther}</code> (en árbol)</span><span class="inline-flex gap-0.5">${binOther.split('').map((b, i) => `<span class="inline-block w-4 text-center rounded ${i < div ? 'text-emerald-700 bg-emerald-100' : (i === div ? 'text-rose-700 bg-rose-100 font-bold' : 'text-slate-400')}">${b}</span>`).join('')}</span><span class="text-slate-400 text-[10px]">= ${letterNum(chOther)}</span></div>
+      <div class="text-[11px] text-slate-500 pt-0.5">${divMsg}</div>
+    </div>`;
+  }
+
   // Digital helpers
   const mkNode = (clave = null) => ({ clave, izq: null, der: null });
   const digExists = (n, ch) => !!n && (n.clave === ch || digExists(n.izq, ch) || digExists(n.der, ch));
@@ -832,12 +850,15 @@
           return;
         }
         let cur = RES.digital.root, bi = 0; const path = [];
+        let collideWith = null;
         while (bi < bin.length) {
           path.push(cur.clave);
+          if (cur.clave && cur.clave !== ch) collideWith = cur.clave;
           const dir = bin[bi] === '1' ? 'der' : 'izq';
           if (!cur[dir]) { cur[dir] = mkNode(ch); break; }
           cur = cur[dir]; bi++;
         }
+        if (collideWith) RES.digital.info += `<div class="mt-2 pt-2 border-t border-slate-100">${bitCompareHtml(ch, collideWith)}</div>`;
         E.animating = true; let t = 0;
         path.forEach(k => { E.schedule(() => { RES.digital.hl = k; RES.digital.hlColor = '#F59E0B'; renderResiduoD3(); }, t); t += E.delay(320); });
         E.schedule(() => {
@@ -854,6 +875,10 @@
           RES.tries.root = mkNode(ch); RES.tries.hl = ch; RES.tries.hlColor = '#10B981';
           this.resMsg(`<strong>"${ch}"</strong> (${bin}) insertada como hoja única.`, 'success'); CC2.App.refreshWorkspace();
           return;
+        }
+        const colInfo = trieFindCol(RES.tries.root, bin, 0);
+        if (colInfo && colInfo.other && colInfo.other !== ch) {
+          RES.tries.info += `<div class="mt-2 pt-2 border-t border-slate-100">${bitCompareHtml(ch, colInfo.other)}</div>`;
         }
         const snaps = trieSnapshots(RES.tries.root, ch, bin);
         E.animating = true; let t = 0;
