@@ -412,6 +412,14 @@ button.cc2-speed-active {
   border-color: #FB923C !important;
   color: #FFFFFF !important;
 }
+/* Transición suave del resaltado de celdas animadas (patchHighlights).
+   Evita el "pantallazo": el color cambia de forma fluida en vez de saltar. */
+[data-sim-cell] {
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease;
+}
+.cc2-sim-focus {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
+}
 
 /* =========================================================================
    Estilos Compartidos para Grafos D3, Residuos y Matrices
