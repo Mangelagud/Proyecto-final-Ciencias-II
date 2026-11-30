@@ -1045,16 +1045,8 @@
     const idxs = E.compactIndices(SB.size, 18, [...SB.focus, ...Object.keys(SB.hl).map(Number), Math.max(0, sorted.length - 1)]);
     const cls = i => SB.hl[i] ? `sim-${SB.hl[i]}` : (sorted[i] !== undefined ? 'bg-white border-slate-200' : 'bg-slate-50/70 border-slate-200/70 text-slate-400');
 
-    const body = mode === 'secuencial'
-      ? `<div class="max-w-md mx-auto space-y-1.5">
-          ${idxs.map(i => i === -1
-            ? '<div class="py-1 text-center font-mono text-sm tracking-widest text-slate-400">•••</div>'
-            : `<div class="flex items-center justify-between px-3 py-2 rounded-xl border transition-all ${cls(i)}">
-                 <span class="w-8 h-7 rounded-lg bg-navy-900 text-white font-mono text-[11px] font-bold flex items-center justify-center">${i + 1}</span>
-                 <span class="font-mono text-sm font-bold">${sorted[i] !== undefined ? E.esc(sorted[i]) : '<span class="text-slate-300 font-normal">vacío</span>'}</span>
-               </div>`).join('')}
-        </div>`
-      : `<div class="flex flex-wrap gap-2 justify-center">
+    // Secuencial y Binaria comparten la misma visualización de tarjetas.
+    const body = `<div class="flex flex-wrap gap-2 justify-center">
           ${idxs.map(i => i === -1
             ? '<div class="w-14 h-16 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center font-mono text-slate-400">•••</div>'
             : `<div class="min-w-[64px] px-2.5 py-2 rounded-xl border text-center transition-all ${cls(i)}">
